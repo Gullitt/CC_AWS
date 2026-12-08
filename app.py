@@ -156,40 +156,46 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cosplay Loans</title>
 <style>
-:root{--bg:#140f24;--card:#211938;--line:#3a2d5f;--ink:#f4efff;--mute:#b3a6d6;--pink:#ff5fa2;--cyan:#4fe3d6}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#3a1f5c 0,var(--bg) 45%);color:var(--ink);font-family:system-ui,"Segoe UI",sans-serif;min-height:100vh}
-main{max-width:1050px;margin:auto;padding:28px 16px}
-h1{margin:0;font-size:34px}h1 span{color:var(--pink)}.sub{color:var(--mute);margin:6px 0 18px}
-.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px;color:var(--cyan)}
-.grid{display:grid;grid-template-columns:320px 1fr;gap:18px;margin-top:18px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
-section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
-h2{margin:0 0 12px;font-size:18px}label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
-input,select{width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:#150f28;color:var(--ink);font:inherit;color-scheme:dark}
-button{cursor:pointer;border:0;border-radius:9px;padding:9px 14px;font:inherit;font-weight:600;background:var(--pink);color:#220014}
-button.alt{background:transparent;color:var(--cyan);border:1px solid var(--cyan)}
-form button{width:100%;margin-top:16px}#msg{color:var(--pink);min-height:20px;font-size:14px;margin:8px 0 0}
-.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+:root{--ink:#3b2a4d;--mute:#8a7a9e;--pink:#ff7eb6;--pinkd:#e0488e;--mint:#7fe0c3;--card:#ffffffcc;--line:#ffd3e6}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Yu Gothic","Noto Sans JP",system-ui,sans-serif;background:linear-gradient(160deg,#fff0f7 0%,#f2eeff 55%,#e8f6ff 100%)}
+main{max-width:720px;margin:auto;padding:32px 16px 48px}
+header{text-align:center;margin-bottom:22px}
+h1{margin:0;font-size:34px;letter-spacing:1px}h1 span{color:var(--pink)}
+.jp{color:var(--mute);margin:6px 0 12px;font-size:15px;letter-spacing:4px}
+.badge{display:inline-block;background:#fff;border:2px dashed var(--line);border-radius:99px;padding:5px 14px;font-size:13px;color:var(--pinkd)}
+section{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px;margin-bottom:18px;box-shadow:0 8px 24px #ff7eb622}
+h2{margin:0 0 14px;font-size:18px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){form{grid-template-columns:1fr}}
+.full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+input,select{width:100%;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);font:inherit}
+input:focus,select:focus{outline:none;border-color:var(--pink)}
+button{cursor:pointer;border:0;border-radius:99px;padding:9px 18px;font:inherit;font-weight:700;background:var(--pink);color:#fff}
+button:hover{background:var(--pinkd)}
+button.alt{background:#fff;color:var(--pinkd);border:2px solid var(--pink)}
+form button{width:100%}
+#msg{min-height:20px;margin:6px 0 0;font-size:14px;color:var(--pinkd);text-align:center}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .item b{font-size:16px}.item small{display:block;color:var(--mute);margin-top:3px}
-.tag{font-size:11px;border-radius:99px;padding:2px 8px;margin-left:8px;background:var(--pink);color:#220014}.tag.RETURNED{background:var(--cyan);color:#002a26}
-.actions{display:flex;gap:8px;align-items:center}
-.test{margin-top:18px}pre{white-space:pre-wrap;word-break:break-all;font-size:12px;background:#100b1f;border-radius:10px;padding:12px;margin:12px 0 0}pre:empty{display:none}
+.tag{font-size:11px;border-radius:99px;padding:2px 9px;margin-left:8px;background:var(--pink);color:#fff;font-weight:700}.tag.RETURNED{background:var(--mint);color:#0b4a3a}
+.actions{display:flex;gap:8px}
+.empty{text-align:center;color:var(--mute);margin:8px 0}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;margin:12px 0 0}pre:empty{display:none}
 </style></head><body><main>
-<h1>Cosplay <span>Loans</span></h1>
-<p class="sub">Peminjaman kostum untuk komunitas cosplay</p>
-<span class="badge" id="db">Memeriksa database...</span>
-<div class="grid">
-<section><h2>Pinjam kostum</h2><form id="form">
-<label for="costumeName">Nama kostum</label><input id="costumeName" required maxlength="100">
-<label for="characterName">Karakter</label><input id="characterName" required maxlength="100">
-<label for="size">Ukuran</label><select id="size"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>XXL</option></select>
-<label for="borrowerName">Nama peminjam</label><input id="borrowerName" required maxlength="100">
-<label for="borrowerId">ID peminjam</label><input id="borrowerId" required maxlength="50">
-<label for="loanDate">Tanggal pinjam</label><input id="loanDate" type="date" required>
-<label for="dueDate">Tanggal kembali</label><input id="dueDate" type="date" required>
-<button>Simpan peminjaman</button><p id="msg" role="status"></p></form></section>
+<header><h1>Cosplay <span>Loans</span> &#10047;</h1><p class="jp">コスプレ貸出</p><span class="badge" id="db">Memeriksa database...</span></header>
+<section><h2>Pinjam kostum &#9825;</h2><form id="form">
+<div><label for="costumeName">Nama kostum</label><input id="costumeName" required maxlength="100"></div>
+<div><label for="characterName">Karakter</label><input id="characterName" required maxlength="100"></div>
+<div><label for="size">Ukuran</label><select id="size"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>XXL</option></select></div>
+<div><label for="borrowerName">Nama peminjam</label><input id="borrowerName" required maxlength="100"></div>
+<div><label for="borrowerId">ID peminjam</label><input id="borrowerId" required maxlength="50"></div>
+<div><label for="loanDate">Tanggal pinjam</label><input id="loanDate" type="date" required></div>
+<div><label for="dueDate">Tanggal kembali</label><input id="dueDate" type="date" required></div>
+<div class="full"><button>Simpan peminjaman</button><p id="msg" role="status"></p></div></form></section>
 <section><h2>Daftar peminjaman</h2><div id="list"></div></section>
-</div>
-<section class="test"><h2>Tes koneksi dan CRUD</h2><button class="alt" id="runBtn">Run test</button><pre id="out"></pre></section>
+<section><h2>Tes koneksi dan CRUD</h2><button class="alt" id="runBtn" type="button">Run test</button><pre id="out"></pre></section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -221,8 +227,8 @@ async function load() {
   const r = await api("GET", "/loans");
   const list = $("list");
   list.replaceChildren();
-  if (!r.ok) return list.append(el("p", "Daftar tidak bisa dimuat."));
-  if (!r.data.length) return list.append(el("p", "Belum ada peminjaman.", "sub"));
+  if (!r.ok) return list.append(el("p", "Daftar tidak bisa dimuat.", "empty"));
+  if (!r.data.length) return list.append(el("p", "Belum ada peminjaman (´・ω・`)", "empty"));
   for (const x of r.data) {
     const card = el("div", "", "item"), info = el("div"), actions = el("div", "", "actions");
     const title = el("b", x.costumeName);
@@ -241,7 +247,7 @@ async function load() {
 $("form").onsubmit = async e => {
   e.preventDefault();
   const r = await api("POST", "/loans", Object.fromEntries(FIELDS.map(f => [f, $(f).value])));
-  $("msg").textContent = r.ok ? "Tersimpan." : r.data.error;
+  $("msg").textContent = r.ok ? "Tersimpan ✿" : r.data.error;
   if (r.ok) { $("form").reset(); load(); }
 };
 $("runBtn").onclick = async () => {
