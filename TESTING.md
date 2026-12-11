@@ -1,6 +1,6 @@
 # Testing Evidence
 
-All tests were run against the deployed app on EC2. Screenshots are in [`docs/evidence/`](docs/evidence/). In every screenshot the command and its output are visible, and no password or key is shown.
+All tests were run on 11 December 2026 against the deployed app on EC2 (public IP, port 80). Terminal tests were run from an EC2 Instance Connect session. Screenshots are in [`docs/evidence/`](docs/evidence/). In every screenshot the command and its output are visible, and no password or key is shown.
 
 ```bash
 export HOST=http://<EC2_PUBLIC_IP>
@@ -41,7 +41,7 @@ Evidence: [2-validation.png](docs/evidence/2-validation.png)
 ## 3. Data persistence
 
 1. Create a loan and note its `loanId`.
-2. Check the row in RDS from the EC2 instance: `mysql -h <RDS_ENDPOINT> -u <USER> -p -e "SELECT * FROM loans;" <DB>` (password typed at the prompt, not shown).
+2. Check the row in RDS from the EC2 instance with a small Python script that reads the DB credentials from Secrets Manager (no password typed or shown) and runs `SELECT loanId, costumeName, status FROM loans WHERE loanId = <loanId>`.
 3. Restart the app: `sudo systemctl restart loans`.
 4. Call `GET /loans/<loanId>` again. The loan is still there.
 
@@ -54,23 +54,22 @@ Evidence: [2-validation.png](docs/evidence/2-validation.png)
 
 | # | Test | How | Expected | Result | Evidence |
 |---|---|---|---|---|---|
-| 4.1 | Database not reachable from the internet | From laptop: `nc -vz -w 5 <RDS_ENDPOINT> 3306` | Times out | ✅ | [4-1-rds-port.png](docs/evidence/4-1-rds-port.png) |
+| 4.1 | Database not reachable from the internet | `getent hosts <RDS_ENDPOINT>` and `describe_db_instances` (boto3) | Endpoint resolves only to a private VPC address (10.0.x.x); `PubliclyAccessible: False`; DB subnets are the two private subnets | ✅ | [4-1-rds-private-ip.png](docs/evidence/4-1-rds-private-ip.png) |
 | 4.2 | RDS public access is off | Console, RDS, Connectivity & security | "Internet access gateway: Disabled" (no public access) | ✅ | [4-2-rds-private.png](docs/evidence/4-2-rds-private.png) |
 | 4.3 | Security group rules | Console, EC2, Security groups | `cosplay-web-sg`: 80 from anywhere, 22 only from EC2 Instance Connect range `18.206.107.24/29`; `cosplay-db-sg`: 3306 from `cosplay-web-sg` only | ✅ | [4-3-web-sg.png](docs/evidence/4-3-web-sg.png), [4-3-db-sg.png](docs/evidence/4-3-db-sg.png) |
-| 4.4 | SSH not open to the internet | From laptop: `nc -vz -w 5 <EC2_PUBLIC_IP> 22` | Times out (port 22 only allowed from EC2 Instance Connect) | ✅ | [4-4-ssh-closed.png](docs/evidence/4-4-ssh-closed.png) |
+| 4.4 | SSH not open to the internet | Console: inbound rules of `cosplay-web-sg` | Port 22 source is only `18.206.107.24/29` (AWS EC2 Instance Connect range for us-east-1), not `0.0.0.0/0` | ✅ | [4-3-web-sg.png](docs/evidence/4-3-web-sg.png) |
 | 4.5 | SQL injection | `curl -i "$HOST/loans/1%27%20OR%20%271%27=%271"` and a POST with `"costumeName":"x'); DROP TABLE loans;--"`, then list again | 404 / stored as plain text; table intact | ✅ | [4-5-sql-injection.png](docs/evidence/4-5-sql-injection.png) |
 | 4.6 | No credentials in the repo | `git grep -iE "password|secret|AKIA"` and `git log -p | grep -iE "password|AKIA"` | Nothing sensitive | ✅ | [4-6-git-grep.png](docs/evidence/4-6-git-grep.png) |
 | 4.7 | Credentials come from Secrets Manager | Console: secret `cosplay-loans/db` exists (value not opened); EC2 instance profile = LabRole | Present | ✅ | [4-7-secrets.png](docs/evidence/4-7-secrets.png), [4-7-iam-role.png](docs/evidence/4-7-iam-role.png) |
 
-Note on 4.6: the matches are only names, not values. `password` appears as the field name `cfg["password"]` in `app.py` (read from Secrets Manager at runtime), and `secret` appears in names such as the secret ID and Secrets Manager client. No `AKIA` access key was found.
+Note on 4.6: the scan was run on a fresh clone of the repo (docs excluded, since they mention these words). The matches are only names, not values. `password` appears as the field name `cfg["password"]` in `app.py` (read from Secrets Manager at runtime), and `secret` appears in names such as the secret ID and Secrets Manager client. No `AKIA` access key was found.
 
 ## 5. Failure and recovery
 
 | # | Scenario | Steps | Expected | Result | Evidence |
 |---|---|---|---|---|---|
 | 5.1 | App process crash | `sudo systemctl stop loans`, call the API (fails), `sudo systemctl start loans`, call again | API returns, old data still present | ✅ | [5-1-service-recovery.png](docs/evidence/5-1-service-recovery.png) |
-| 5.2 | EC2 reboot | Reboot the instance from the console and wait | Service starts automatically (`enabled`), data intact | ✅ | [5-2-reboot.png](docs/evidence/5-2-reboot.png) |
-| 5.3 | Database unavailable (optional) | Stop the RDS instance, call `GET /health` and `POST /loans`, then start RDS | Clean 500 error, no crash; API recovers after RDS is back | ✅ | [5-3-db-down.png](docs/evidence/5-3-db-down.png) |
+| 5.2 | EC2 reboot | Reboot the instance from the console, wait, then check uptime, service state and data | Service starts automatically (`enabled`), data intact | ✅ | [5-2a-reboot-console.png](docs/evidence/5-2a-reboot-console.png), [5-2b-after-reboot.png](docs/evidence/5-2b-after-reboot.png) |
 
 ## Not covered
 

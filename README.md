@@ -12,7 +12,7 @@ A cosplay community lends costumes to its members. This project is a small REST 
 ![Architecture](docs/architecture.png)
 
 - **Region:** us-east-1 (N. Virginia)
-- **VPC** with **1 public subnet** (AZ a) and **2 private subnets** (AZ a and AZ b)
+- **VPC** `cosplay-loans-vpc` (10.0.0.0/16) with **2 public subnets** (us-east-1a, us-east-1b) and **2 private subnets** (us-east-1a, us-east-1b). EC2 runs in public subnet 1 (us-east-1a); public subnet 2 is unused, kept for a future second instance or load balancer
 - **Internet Gateway** attached to the VPC; the public route table sends `0.0.0.0/0` to it
 - **EC2** (Ubuntu 24.04, t3.micro) in the public subnet runs Flask + Gunicorn as a systemd service named `loans`
 - **RDS for MySQL** (Single-AZ) in a DB subnet group made of the two private subnets, `Publicly accessible: No`
@@ -61,39 +61,44 @@ curl -X POST http://<EC2_PUBLIC_IP>/loans \
 
 ## Deployment steps
 
-1. **VPC:** create a VPC with 1 public subnet (AZ a) and 2 private subnets (AZ a, AZ b). Attach an Internet Gateway and route `0.0.0.0/0` from the public subnet to it.
+1. **VPC:** create a VPC (10.0.0.0/16) with 2 public subnets and 2 private subnets across us-east-1a and us-east-1b. Attach an Internet Gateway and route `0.0.0.0/0` from the public subnets to it. The private subnets have no route to the internet.
 2. **Security groups:**
    - `cosplay-web-sg`: inbound HTTP 80 from `0.0.0.0/0`, and SSH 22 only from `18.206.107.24/29` (EC2 Instance Connect range for us-east-1).
    - `cosplay-db-sg`: inbound MySQL 3306 only from `cosplay-web-sg`.
 3. **RDS:** create a DB subnet group with the two private subnets, then an RDS for MySQL instance (Single-AZ, `Publicly accessible: No`, security group `cosplay-db-sg`).
 4. **Secrets Manager:** create secret `cosplay-loans/db` with the DB host, port, username, password, and database name.
 5. **EC2:** launch Ubuntu 24.04 in the public subnet with `cosplay-web-sg` and the LabRole instance profile.
-6. **Install the app** (connect with EC2 Instance Connect):
+6. **Install the app** (connect with EC2 Instance Connect). Dependencies come from Ubuntu packages:
 
    ```bash
-   sudo apt update && sudo apt install -y git python3-pip
+   sudo apt update
+   sudo apt install -y git python3-flask python3-pymysql python3-boto3 gunicorn
    git clone https://github.com/Gullitt/CC_AWS.git
-   cd CC_AWS
-   pip3 install -r requirements.txt
+   sudo mkdir -p /opt/loans
+   sudo cp CC_AWS/app.py /opt/loans/
    ```
+
+   `app.py` reads the DB settings from Secrets Manager (`cosplay-loans/db`, region `us-east-1`) through the instance's IAM role, so no credentials are written on the server.
 
 7. **Run as a systemd service** so it restarts after a crash or reboot. Create `/etc/systemd/system/loans.service`:
 
    ```ini
    [Unit]
-   Description=Cosplay loans API
-   After=network.target
+   Description=Cosplay Loans API
+   After=network-online.target
 
    [Service]
-   WorkingDirectory=/home/ubuntu/CC_AWS
-   Environment=SECRET_NAME=cosplay-loans/db
-   Environment=AWS_REGION=us-east-1
-   ExecStart=/usr/local/bin/gunicorn -b 0.0.0.0:80 app:app
+   DynamicUser=yes
+   AmbientCapabilities=CAP_NET_BIND_SERVICE
+   WorkingDirectory=/opt/loans
+   ExecStart=/usr/bin/gunicorn --bind 0.0.0.0:80 --workers 2 app:app
    Restart=always
 
    [Install]
    WantedBy=multi-user.target
    ```
+
+   `DynamicUser=yes` runs the app as an unprivileged throwaway user; `CAP_NET_BIND_SERVICE` only lets it bind port 80.
 
    Then:
 
