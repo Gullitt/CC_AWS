@@ -5,11 +5,13 @@ Author: M Dimas Dwi Ananda, NIM 24/536904/TK/59594
 
 A cosplay community lends costumes to its members. This project is a small REST API and web page to record a loan, look it up, update it (for example, mark it as returned), and delete it. The app runs on Amazon EC2 and stores data in Amazon RDS for MySQL.
 
-**Demo video:** <PASTE_VIDEO_LINK>
+**Demo video:** https://youtu.be/GZjyh-ZrB2E
 
 ## Architecture (as built)
 
 ![Architecture](docs/architecture.png)
+
+*The diagram shows the subnets in use. As built, the VPC also has a second public subnet (us-east-1b), which is currently unused.*
 
 - **Region:** us-east-1 (N. Virginia)
 - **VPC** `cosplay-loans-vpc` (10.0.0.0/16) with **2 public subnets** (us-east-1a, us-east-1b) and **2 private subnets** (us-east-1a, us-east-1b). EC2 runs in public subnet 1 (us-east-1a); public subnet 2 is unused, kept for a future second instance or load balancer
