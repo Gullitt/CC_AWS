@@ -69,10 +69,3 @@ Be honest in the README about what is not covered: no HTTPS, no authentication, 
 
 Record the commands and the before/after screenshots. For 5.3, note that RDS restart takes several minutes, so cut it in the video or use the secret scenario.
 
-## 6. Before submitting
-
-- Make sure the deployed `app.py` has the shortened `/health` error response (`{"status":"error"}` only, no `detail`), and that it matches the repo.
-- Remove the temporary SSH rule (port 22) from `cosplay-web-sg`.
-- Repo and video links are public or accessible to evaluators.
-- No keys or passwords in code, `.env` or git history.
-- Cleanup done after all evidence and the video are captured.
