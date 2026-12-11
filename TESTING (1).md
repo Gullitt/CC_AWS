@@ -3,7 +3,7 @@
 All tests were run against the deployed app on EC2. Screenshots are in [`docs/evidence/`](docs/evidence/). In every screenshot the command and its output are visible, and no password or key is shown.
 
 ```bash
-export HOST=http://<EC2_PUBLIC_IP>
+export HOST=http://<http://54.226.22.194/>
 ```
 
 Result column: ✅ = passed as expected.
