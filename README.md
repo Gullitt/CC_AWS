@@ -14,7 +14,7 @@ A cosplay community lends costumes to its members. This project is a small REST 
 - **Region:** us-east-1 (N. Virginia)
 - **VPC** with **1 public subnet** (AZ a) and **2 private subnets** (AZ a and AZ b)
 - **Internet Gateway** attached to the VPC; the public route table sends `0.0.0.0/0` to it
-- **EC2** (Amazon Linux) in the public subnet runs Flask + Gunicorn as a systemd service named `loans`
+- **EC2** (Ubuntu 24.04, t3.micro) in the public subnet runs Flask + Gunicorn as a systemd service named `loans`
 - **RDS for MySQL** (Single-AZ) in a DB subnet group made of the two private subnets, `Publicly accessible: No`
 - **Secrets Manager** holds the DB credentials (`cosplay-loans/db`); EC2 reads it through its IAM instance profile (LabRole), so no password is stored in code or on disk
 
@@ -29,7 +29,7 @@ Request flow: User → Internet Gateway → EC2 (port 80) → RDS (port 3306, pr
 | Amazon RDS for MySQL | Stores loan records |
 | AWS Secrets Manager | Stores DB credentials |
 | AWS IAM (LabRole instance profile) | Lets EC2 read the secret without access keys |
-| Security Groups | `cosplay-web-sg` (HTTP 80 from internet), `cosplay-db-sg` (3306 only from `cosplay-web-sg`) |
+| Security Groups | `cosplay-web-sg` (HTTP 80 from internet; SSH 22 only from the EC2 Instance Connect range `18.206.107.24/29`), `cosplay-db-sg` (3306 only from `cosplay-web-sg`) |
 
 ### Design trade-offs
 
@@ -63,15 +63,15 @@ curl -X POST http://<EC2_PUBLIC_IP>/loans \
 
 1. **VPC:** create a VPC with 1 public subnet (AZ a) and 2 private subnets (AZ a, AZ b). Attach an Internet Gateway and route `0.0.0.0/0` from the public subnet to it.
 2. **Security groups:**
-   - `cosplay-web-sg`: inbound HTTP 80 from `0.0.0.0/0`.
+   - `cosplay-web-sg`: inbound HTTP 80 from `0.0.0.0/0`, and SSH 22 only from `18.206.107.24/29` (EC2 Instance Connect range for us-east-1).
    - `cosplay-db-sg`: inbound MySQL 3306 only from `cosplay-web-sg`.
 3. **RDS:** create a DB subnet group with the two private subnets, then an RDS for MySQL instance (Single-AZ, `Publicly accessible: No`, security group `cosplay-db-sg`).
 4. **Secrets Manager:** create secret `cosplay-loans/db` with the DB host, port, username, password, and database name.
-5. **EC2:** launch Amazon Linux in the public subnet with `cosplay-web-sg` and the LabRole instance profile.
+5. **EC2:** launch Ubuntu 24.04 in the public subnet with `cosplay-web-sg` and the LabRole instance profile.
 6. **Install the app** (connect with EC2 Instance Connect):
 
    ```bash
-   sudo dnf install -y git python3-pip
+   sudo apt update && sudo apt install -y git python3-pip
    git clone https://github.com/Gullitt/CC_AWS.git
    cd CC_AWS
    pip3 install -r requirements.txt
@@ -85,7 +85,7 @@ curl -X POST http://<EC2_PUBLIC_IP>/loans \
    After=network.target
 
    [Service]
-   WorkingDirectory=/home/ec2-user/CC_AWS
+   WorkingDirectory=/home/ubuntu/CC_AWS
    Environment=SECRET_NAME=cosplay-loans/db
    Environment=AWS_REGION=us-east-1
    ExecStart=/usr/local/bin/gunicorn -b 0.0.0.0:80 app:app
